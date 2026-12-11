@@ -45,6 +45,8 @@ internal static class CompositionPredictions
         var japanese = !alphanumeric && kana.All(KanaChars.IsHiraganaOrLongMark);
         // ユーティリティ変換の、予測にも出す候補 (ver・ばーじょん → Meltype の版) を先頭にする
         Add(UtilityConversions.Predictions(Sentences.UtilityInputOf(input.Text, env, japanese ? kana : null, direct)), "", japanese ? kana : raw);
+        // ローマ字の i が「い」と読まれたときは、英文の主語と打ったままの英字を選べるようにする。
+        if (kana == "い" && input.Text.Keys is [TypedKey.Letter { Char: 'i' }]) Add(["I", "i"], "", raw);
         if (alphanumeric)
         {
             // 英単語 1 語の打ちかけ (decis → decisions)
