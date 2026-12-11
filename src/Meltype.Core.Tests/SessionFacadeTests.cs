@@ -517,6 +517,43 @@ public static class SessionFacadeTests
     }
 
     [Fact]
+    public static void SingleRomajiI_CanCommitEnglishByTabOrClick()
+    {
+        static TestSession Start() => new(() => new Settings { LiveConversion = false },
+            services: new CompositionServices { Predictor = new Predictor(null, null, null) });
+
+        var keyboard = Start();
+        var typing = Type(keyboard, "i").Single().View!;
+        Assert.Equal("い", typing.Text);
+        Assert.Equal(-1, typing.SelectedPrediction);
+        Assert.True(typing.Predictions is ["I", "i", ..], "英語の主語、打ったままの順に出す");
+        var tab = keyboard.HandleKey(VirtualKeys.Tab, null, false, false, false, false);
+        Assert.Equal("I", tab.View?.Text);
+        Assert.Equal("I", Type(keyboard, "\n").Single().Commits.Single().Text);
+
+        var mouse = Start();
+        Type(mouse, "i");
+        Assert.Equal("i", mouse.SelectCandidate(1).Commits.Single().Text);
+    }
+
+    [Fact]
+    public static void SingleRomajiI_DoesNotChangeUnselectedJapaneseInput()
+    {
+        foreach (var enabled in new[] { true, false })
+        {
+            var session = new TestSession(() => new Settings { PredictiveCandidates = enabled, LiveConversion = false },
+                services: new CompositionServices { Predictor = new Predictor(null, null, null) });
+            var typing = Type(session, "i").Single().View!;
+            Assert.Equal(enabled, typing.Predictions?.Contains("I") == true);
+            Assert.Equal("い", Type(session, "\n").Single().Commits.Single().Text);
+            Type(session, "i");
+            var next = Type(session, "i").Single().View!;
+            Assert.False(next.Predictions?.Contains("I") == true, "続けて打てば単独の i の候補は消える");
+            Assert.Equal("いい", Type(session, "\n").Single().Commits.Single().Text);
+        }
+    }
+
+    [Fact]
     public static void SelectPrediction_Commits()
     {
         // Meltype IME の候補の一覧で予測変換の候補をクリックしたら、その候補を確定する
