@@ -66,17 +66,18 @@ public static class SettingsJsonTests
     }
 
     [Fact]
-    public static void Display_DefaultsFollowEachFrontBeforeTheyWereUnified()
+    public static void Display_ModeIndicatorAndGuideFollowEachFront()
     {
-        // 表示を揃える前 (1.5.0) の、フロントごとの既定
         foreach (var mode in new[] { InputMode.Keyboard, InputMode.Tsf })
         {
             var settings = new Settings { Mode = mode };
             var (indicator, guide) = OperatingSystem.IsWindows()
-                ? mode == InputMode.Keyboard ? (ModeIndicatorTiming.OnSwitchAndFocus, true) : (ModeIndicatorTiming.Never, false)
+                ? mode == InputMode.Keyboard ? (ModeIndicatorTiming.OnSwitchAndFocus, true) : (ModeIndicatorTiming.Never, true)
                 : (ModeIndicatorTiming.OnSwitch, !OperatingSystem.IsMacOS());
             Assert.Equal(indicator, settings.EffectiveModeIndicator, mode.ToString());
             Assert.Equal(guide, settings.ShowsGuide, mode.ToString());
+            settings.ShowGuide = false;
+            Assert.False(settings.ShowsGuide, mode.ToString());
         }
         Assert.Equal(ModeIndicatorTiming.Never, new Settings { ModeIndicator = ModeIndicatorTiming.Never }.EffectiveModeIndicator, "選んだ値はそのまま");
     }
